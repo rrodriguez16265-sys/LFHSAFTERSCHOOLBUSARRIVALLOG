@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LFHS AFTER SCHOOL BUS ARRIVAL LOG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8f7f4;
+      color: #000000;
+    }
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 300px;
+      max-height: 400px;
+    }
+    @media (min-width: 768px) {
+      .chart-container {
+        height: 350px;
+      }
+    }
+    .kpi-card {
+      background-color: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s ease-in-out;
+    }
+    .kpi-card:hover {
+      transform: translateY(-5px);
+    }
+    .table-header-sortable {
+      cursor: pointer;
+    }
+    .table-header-sortable:hover {
+      background-color: #e9e7e2;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+    <header class="text-center mb-8">
+      <h1 class="text-3xl md:text-4xl font-bold text-[#800000]">LFHS AFTER SCHOOL BUS ARRIVAL LOG</h1>
+      <p class="text-lg text-gray-600 mt-2">An interactive analysis of the bus arrival log.</p>
+    </header>
+
+    <main>
+      <section id="filters" class="mb-8 p-6 bg-white rounded-xl shadow-md">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="route-filter" class="block text-sm font-medium text-gray-700 mb-1">Bus Arrival</label>
+            <select id="route-filter" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-[#c7a17a] focus:border-[#c7a17a]">
+              <option value="all">All Routes</option>
+            </select>
+          </div>
+          <div>
+            <label for="substitution-filter" class="block text-sm font-medium text-gray-700 mb-1">Bus Substitutions</label>
+            <select id="substitution-filter" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-[#c7a17a] focus:border-[#c7a17a]">
+              <option value="all">All Substitutions</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- New Data Entry Form Section -->
+      <section id="data-entry-form" class="mb-8 p-6 bg-white rounded-xl shadow-md">
+        <div class="text-center mb-4">
+          <h2 class="text-2xl font-semibold text-[#3a3a3a]">Log New Arrival</h2>
+          <p class="text-md text-gray-500">Select a bus to automatically get a timestamp, then submit the entry.</p>
+        </div>
+        <form id="new-arrival-form" class="space-y-4">
+          <div>
+            <label for="new-bus-number" class="block text-sm font-medium text-gray-700 mb-1">Bus #</label>
+            <select id="new-bus-number" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-[#c7a17a] focus:border-[#c7a17a]">
+              <option value="">Select a bus</option>
+            </select>
+          </div>
+          <div>
+            <label for="new-bus-substitute" class="block text-sm font-medium text-gray-700 mb-1">Bus Substitutions</label>
+            <input type="text" id="new-bus-substitute" placeholder="e.g., N/A or 169"
+              class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-[#c7a17a] focus:border-[#c7a17a]">
+          </div>
+          <div>
+            <label for="new-arrival-time" class="block text-sm font-medium text-gray-700 mb-1">Actual Arrival Time</label>
+            <input type="text" id="new-arrival-time" readonly
+              class="w-full p-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 cursor-not-allowed">
+          </div>
+          <div class="flex justify-end space-x-2">
+            <button type="button" id="clear-button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#c7a17a]">Clear</button>
+            <button type="submit" class="px-4 py-2 bg-[#800000] rounded-md text-sm font-medium text-white shadow-sm hover:bg-[#6a0000] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#c7a17a]">Submit</button>
+          </div>
+        </form>
+      </section>
+      <!-- End of New Data Entry Form Section -->
+
+      <section id="data-table">
+        <div class="text-center mb-4">
+          <h2 class="text-2xl font-semibold text-[#3a3a3a]">Detailed Arrival Log</h2>
+          <p class="text-md text-gray-500">Here you can find the raw data from the bus arrival log. The table is interactive; click on any column header to sort the data. The content will update based on the filters you've selected above.</p>
+        </div>
+        <div class="overflow-x-auto bg-white rounded-xl shadow-md">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-[#e9e7e2]">
+              <tr>
+                <th class="p-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider table-header-sortable" data-sort="date">Date</th>
+                <th class="p-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider table-header-sortable" data-sort="busRoute">Bus #</th>
+                <th class="p-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider table-header-sortable" data-sort="busSubstitute">Bus Substitutions</th>
+                <th class="p-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider table-header-sortable" data-sort="actualArrivalTime">Actual Arrival Time</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body" class="bg-white divide-y divide-gray-200">
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // The original log data to populate the filters.
+    const logData = [
+      { date: '2025-08-27', busRoute: '162', busSubstitute: 'N/A', scheduledArrivalTime: '07:45 AM', actualArrivalTime: '07:45 AM', status: 'On Time', weather: 'Partly Cloudy', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-27', busRoute: '167', busSubstitute: 'N/A', scheduledArrivalTime: '08:00 AM', actualArrivalTime: '08:05 AM', status: 'Late', weather: 'Sunny', routeCondition: 'Heavy Traffic', notes: 'New route added.' },
+      { date: '2025-08-27', busRoute: '195', busSubstitute: 'N/A', scheduledArrivalTime: '08:30 AM', actualArrivalTime: '08:28 AM', status: 'Early', weather: 'Rain', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-28', busRoute: '172', busSubstitute: 'N/A', scheduledArrivalTime: '09:00 AM', actualArrivalTime: '09:00 AM', status: 'On Time', weather: 'Cloudy', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-28', busRoute: '191', busSubstitute: 'N/A', scheduledArrivalTime: '09:30 AM', actualArrivalTime: '09:32 AM', status: 'Late', weather: 'Overcast', routeCondition: 'Traffic jam', notes: 'New route added.' },
+      { date: '2025-08-28', busRoute: '152', busSubstitute: '169', scheduledArrivalTime: '10:00 AM', actualArrivalTime: '09:58 AM', status: 'Early', weather: 'Sunny', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-29', busRoute: '157', busSubstitute: 'N/A', scheduledArrivalTime: '10:30 AM', actualArrivalTime: '10:30 AM', status: 'On Time', weather: 'Rain', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-29', busRoute: '166', busSubstitute: 'N/A', scheduledArrivalTime: '11:00 AM', actualArrivalTime: '11:05 AM', status: 'Late', weather: 'Cloudy', routeCondition: 'Heavy Traffic', notes: 'New route added.' },
+      { date: '2025-08-29', busRoute: '216', busSubstitute: 'N/A', scheduledArrivalTime: '11:30 AM', actualArrivalTime: '11:29 AM', status: 'Early', weather: 'Sunny', routeCondition: 'Accident', notes: 'New route added.' },
+      { date: '2025-08-30', busRoute: '217', busSubstitute: 'N/A', scheduledArrivalTime: '12:00 PM', actualArrivalTime: '12:00 PM', status: 'On Time', weather: 'Rain', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-30', busRoute: '209', busSubstitute: 'N/A', scheduledArrivalTime: '12:30 PM', actualArrivalTime: '12:35 PM', status: 'Late', weather: 'Sunny', routeCondition: 'Heavy Traffic', notes: 'New route added.' },
+      { date: '2025-08-30', busRoute: '198', busSubstitute: 'N/A', scheduledArrivalTime: '01:00 PM', actualArrivalTime: '12:58 PM', status: 'Early', weather: 'Overcast', routeCondition: 'Clear', notes: 'New route added.' },
+      { date: '2025-08-31', busRoute: '177', busSubstitute: 'N/A', scheduledArrivalTime: '07:15 AM', actualArrivalTime: '07:15 AM', status: 'On Time', weather: 'Sunny', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-08-31', busRoute: '143', busSubstitute: 'N/A', scheduledArrivalTime: '07:30 AM', actualArrivalTime: '07:32 AM', status: 'Late', weather: 'Sunny', routeCondition: 'Heavy Traffic', notes: 'Added from new list.' },
+      { date: '2025-08-31', busRoute: '186', busSubstitute: 'N/A', scheduledArrivalTime: '07:45 AM', actualArrivalTime: '07:43 AM', status: 'Early', weather: 'Cloudy', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-01', busRoute: '154', busSubstitute: 'N/A', scheduledArrivalTime: '08:00 AM', actualArrivalTime: '08:00 AM', status: 'On Time', weather: 'Rain', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-01', busRoute: '197', busSubstitute: 'N/A', scheduledArrivalTime: '08:15 AM', actualArrivalTime: '08:18 AM', status: 'Late', weather: 'Overcast', routeCondition: 'Accident', notes: 'Added from new list.' },
+      { date: '2025-09-01', busRoute: '155', busSubstitute: 'N/A', scheduledArrivalTime: '08:30 AM', actualArrivalTime: '08:28 AM', status: 'Early', weather: 'Sunny', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-02', busRoute: '198', busSubstitute: 'N/A', scheduledArrivalTime: '08:45 AM', actualArrivalTime: '08:45 AM', status: 'On Time', weather: 'Rain', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-02', busRoute: '164', busSubstitute: 'N/A', scheduledArrivalTime: '09:00 AM', actualArrivalTime: '09:03 AM', status: 'Late', weather: 'Cloudy', routeCondition: 'Heavy Traffic', notes: 'Added from new list.' },
+      { date: '2025-09-02', busRoute: '215', busSubstitute: 'N/A', scheduledArrivalTime: '09:15 AM', actualArrivalTime: '09:14 AM', status: 'Early', weather: 'Sunny', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-03', busRoute: '165', busSubstitute: 'N/A', scheduledArrivalTime: '09:30 AM', actualArrivalTime: '09:30 AM', status: 'On Time', weather: 'Overcast', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-03', busRoute: '210', busSubstitute: 'N/A', scheduledArrivalTime: '09:45 AM', actualArrivalTime: '09:48 AM', status: 'Late', weather: 'Rain', routeCondition: 'Traffic jam', notes: 'Added from new list.' },
+      { date: '2025-09-03', busRoute: '209', busSubstitute: 'N/A', scheduledArrivalTime: '10:00 AM', actualArrivalTime: '09:58 AM', status: 'Early', weather: 'Sunny', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-04', busRoute: '156', busSubstitute: 'N/A', scheduledArrivalTime: '10:15 AM', actualArrivalTime: '10:15 AM', status: 'On Time', weather: 'Cloudy', routeCondition: 'Clear', notes: 'Added from new list.' },
+      { date: '2025-09-04', busRoute: '214', busSubstitute: 'N/A', scheduledArrivalTime: '10:30 AM', actualArrivalTime: '10:33 AM', status: 'Late', weather: 'Sunny', routeCondition: 'Heavy Traffic', notes: 'Added from new list.' },
+      { date: '2025-09-04', busRoute: '187', busSubstitute: 'N/A', scheduledArrivalTime: '10:45 AM', actualArrivalTime: '10:43 AM', status: 'Early', weather: 'Rain', routeCondition: 'Clear', notes: 'Added from new list.' }
+    ];
+
+    let sortState = { column: 'date', direction: 'asc' };
+    let currentLogData = [...logData];
+
+    function populateFilters() {
+      const routeFilter = document.getElementById('route-filter');
+      const substitutionFilter = document.getElementById('substitution-filter');
+      const newBusNumberSelect = document.getElementById('new-bus-number');
+      const allRoutes = [...new Set(logData.map(d => d.busRoute))].sort();
+
+      routeFilter.innerHTML = '<option value="all">All Routes</option>';
+      allRoutes.forEach(route => {
+        const option = document.createElement('option');
+        option.value = route;
+        option.textContent = route;
+        routeFilter.appendChild(option);
+      });
+
+      newBusNumberSelect.innerHTML = '<option value="">Select a bus</option>';
+      allRoutes.forEach(route => {
+        const option = document.createElement('option');
+        option.value = route;
+        option.textContent = route;
+        newBusNumberSelect.appendChild(option);
+      });
+
+      const allSubstitutions = [...new Set(logData.map(d => d.busSubstitute))].sort();
+      substitutionFilter.innerHTML = '<option value="all">All Substitutions</option>';
+      allSubstitutions.forEach(sub => {
+        const option = document.createElement('option');
+        option.value = sub;
+        option.textContent = sub;
+        substitutionFilter.appendChild(option);
+      });
+    }
+
+    function updateTable(data) {
+      const tableBody = document.getElementById('log-table-body');
+      tableBody.innerHTML = '';
+
+      const sortedData = [...data].sort((a, b) => {
+        const valA = a[sortState.column];
+        const valB = b[sortState.column];
+        let comparison = 0;
+        if (valA > valB) comparison = 1;
+        else if (valA < valB) comparison = -1;
+        return sortState.direction === 'asc' ? comparison : comparison * -1;
+      });
+
+      sortedData.forEach(d => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50';
+        row.innerHTML = `
+          <td class="p-4 whitespace-nowrap text-sm text-gray-800">${d.date}</td>
+          <td class="p-4 whitespace-nowrap text-sm text-gray-800">${d.busRoute}</td>
+          <td class="p-4 whitespace-nowrap text-sm text-gray-800">${d.busSubstitute}</td>
+          <td class="p-4 whitespace-nowrap text-sm text-gray-800">${d.actualArrivalTime}</td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    function filterData() {
+      const route = document.getElementById('route-filter').value;
+      const substitution = document.getElementById('substitution-filter').value;
+      let filtered = currentLogData;
+      if (route !== 'all') filtered = filtered.filter(d => d.busRoute === route);
+      if (substitution !== 'all') filtered = filtered.filter(d => d.busSubstitute === substitution);
+      updateDashboard(filtered, route);
+    }
+
+    function handleSort(e) {
+      const column = e.target.dataset.sort;
+      if (sortState.column === column) {
+        sortState.direction = sortState.direction === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortState.column = column;
+        sortState.direction = 'asc';
+      }
+      filterData();
+    }
+
+    function updateDashboard(data) {
+      updateTable(data);
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      let hours = now.getHours();
+      let minutes = now.getMinutes();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      minutes = minutes < 10 ? '0' + minutes : minutes;
+      return hours + ':' + minutes + ' ' + ampm;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateFilters();
+      document.getElementById('log-table-body').innerHTML = '';
+      document.getElementById('route-filter').addEventListener('change', filterData);
+      document.getElementById('substitution-filter').addEventListener('change', filterData);
+      document.querySelectorAll('.table-header-sortable').forEach(header => {
+        header.addEventListener('click', handleSort);
+      });
+
+      // Event listener for new bus number dropdown to timestamp time
+      const newBusNumberSelect = document.getElementById('new-bus-number');
+      const newArrivalTimeInput = document.getElementById('new-arrival-time');
+      newBusNumberSelect.addEventListener('change', (e) => {
+        if (e.target.value !== '') newArrivalTimeInput.value = getCurrentTime();
+        else newArrivalTimeInput.value = '';
+      });
+
+      // Event listener for submit button on new form
+      const newArrivalForm = document.getElementById('new-arrival-form');
+      newArrivalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const busRoute = document.getElementById('new-bus-number').value;
+        const busSubstitute = document.getElementById('new-bus-substitute').value;
+        const actualArrivalTime = document.getElementById('new-arrival-time').value;
+        if (busRoute && actualArrivalTime) {
+          const newEntry = {
+            date: new Date().toISOString().slice(0, 10),
+            busRoute: busRoute,
+            busSubstitute: busSubstitute || 'N/A',
+            scheduledArrivalTime: 'N/A',
+            actualArrivalTime: actualArrivalTime,
+            status: 'N/A',
+            weather: 'N/A',
+            routeCondition: 'N/A',
+            notes: 'Manual entry'
+          };
+          currentLogData.push(newEntry);
+          newArrivalForm.reset();
+          newArrivalTimeInput.value = '';
+          updateDashboard(currentLogData);
+        } else {
+          const messageBox = document.createElement('div');
+          messageBox.textContent = 'Please select a bus number.';
+          messageBox.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-4 bg-red-100 border border-red-400 text-red-700 rounded-md shadow-lg z-50';
+          document.body.appendChild(messageBox);
+          setTimeout(() => messageBox.remove(), 3000);
+        }
+      });
+
+      // Event listener for the clear button
+      document.getElementById('clear-button').addEventListener('click', () => {
+        newArrivalForm.reset();
+        newArrivalTimeInput.value = '';
+      });
+
+      // Initialize table with all data
+      updateDashboard(currentLogData);
+    });
+  </script>
+</body>
+</html>
